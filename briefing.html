@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Briefing: Cloud VM Incident IR-2026-032</title>
+<style>
+  :root { --bg:#05080a; --panel:#0c1412; --border:#1c3a2c; --green:#00ff9c; --cyan:#2de2e6; --red:#ff4d6d; --amber:#ffbd2e; --blue:#4da3ff; --text:#c9d6cf; --muted:#7a8f85; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { height:100%; background:var(--bg); color:var(--text); font-family:system-ui, "Segoe UI", sans-serif; overflow:hidden; }
+  .mono { font-family:Consolas, "JetBrains Mono", monospace; }
+  .slide { position:absolute; inset:0; padding:6vh 7vw 10vh; display:none; flex-direction:column; }
+  .slide.active { display:flex; }
+  .kicker { font-family:Consolas, monospace; color:var(--green); font-size:clamp(.8rem,1.3vw,1rem); margin-bottom:1.2vh; }
+  h1 { color:#fff; font-size:clamp(2rem,5vw,3.8rem); line-height:1.1; }
+  h2 { color:#fff; font-size:clamp(1.5rem,3.2vw,2.4rem); margin-bottom:3vh; }
+  p, li, td, th { font-size:clamp(.85rem,1.5vw,1.15rem); line-height:1.5; }
+  .lead { color:var(--muted); font-size:clamp(1rem,1.9vw,1.4rem); margin-top:2vh; max-width:60ch; }
+  ul { list-style:none; } li { margin-bottom:1.2vh; padding-left:1.4em; position:relative; }
+  li::before { content:"▹"; color:var(--green); position:absolute; left:0; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:2.5vw; flex:1; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:1.6vw; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:2.4vh 1.6vw; }
+  .card h3 { color:#fff; font-size:clamp(1rem,1.7vw,1.3rem); margin-bottom:1.4vh; }
+  .ok { border-top:3px solid var(--green); } .warn { border-top:3px solid var(--amber); } .bad { border-top:3px solid var(--red); } .info { border-top:3px solid var(--blue); }
+  .big { font-size:clamp(2rem,4.5vw,3.4rem); font-weight:800; color:var(--green); font-family:Consolas, monospace; }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; color:var(--green); font-family:Consolas, monospace; font-weight:400; border-bottom:1px solid var(--border); padding:.8vh .6vw; }
+  td { border-bottom:1px solid var(--border); padding:.9vh .6vw; vertical-align:top; }
+  .tag { font-family:Consolas, monospace; font-size:.75em; padding:.1em .5em; border-radius:3px; white-space:nowrap; }
+  .t-obs { background:rgba(0,255,156,.12); color:var(--green); } .t-hyp { background:rgba(255,189,46,.12); color:var(--amber); }
+  .timeline { display:flex; flex-direction:column; gap:1.1vh; }
+  .ev { display:grid; grid-template-columns:7em 1fr auto; gap:1vw; align-items:baseline; border-left:2px solid var(--border); padding-left:1vw; }
+  .ev .time { font-family:Consolas, monospace; color:var(--cyan); }
+  .ev.hot { border-left-color:var(--red); }
+  .csf { display:grid; grid-template-columns:repeat(6,1fr); gap:.8vw; margin-bottom:3vh; }
+  .csf div { text-align:center; padding:1.4vh .4vw; border:1px solid var(--border); border-radius:8px; font-family:Consolas, monospace; font-size:clamp(.7rem,1.2vw,.95rem); }
+  .csf b { display:block; font-size:1.5em; color:#fff; }
+  .csf .on { border-color:var(--green); background:rgba(0,255,156,.08); }
+  .decision { border:1px solid var(--amber); background:rgba(255,189,46,.06); border-radius:10px; padding:2.4vh 2vw; margin-bottom:2vh; }
+  .decision h3 { color:var(--amber); font-family:Consolas, monospace; margin-bottom:.8vh; font-size:clamp(1rem,1.7vw,1.3rem); }
+  .footer { position:absolute; left:7vw; right:7vw; bottom:3vh; display:flex; justify-content:space-between; align-items:center; font-family:Consolas, monospace; font-size:.8rem; color:var(--muted); }
+  .nav button { background:none; border:1px solid var(--border); color:var(--green); font-family:inherit; padding:.4em .9em; border-radius:4px; cursor:pointer; margin-left:.4em; }
+  .nav button:hover { border-color:var(--green); }
+  .bar { position:absolute; top:0; left:0; height:3px; background:var(--green); transition:width .3s; }
+  @media print {
+    html, body { overflow:visible; height:auto; }
+    .slide { display:flex !important; position:relative; height:100vh; page-break-after:always; }
+    .footer .nav, .bar { display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+
+<!-- 1. Title -->
+<section class="slide active">
+  <div style="margin:auto 0">
+    <p class="kicker">// INCIDENT BRIEFING · IR-2026-032 · SEVERITY HIGH</p>
+    <h1>Suspected compromise of<br/>cloud VM <span class="mono" style="color:var(--cyan)">vm-app-prod-01</span></h1>
+    <p class="lead">Failed logins, then a successful login from an unfamiliar address, then sustained high CPU. Cause not yet confirmed. What we know, what we need, and the decisions required.</p>
+    <p class="kicker" style="margin-top:5vh">Ifeanyi Solomon Uneze · SOC Analyst</p>
+  </div>
+</section>
+
+<!-- 2. Situation -->
+<section class="slide">
+  <p class="kicker">01 / situation</p>
+  <h2>What happened, in 30 seconds</h2>
+  <div class="grid3" style="margin-bottom:4vh">
+    <div class="card bad"><div class="big">~1,800</div><p>failed SSH logins in 37 minutes from one IP</p></div>
+    <div class="card warn"><div class="big">1</div><p>successful admin login from a never-seen IP, different country</p></div>
+    <div class="card bad"><div class="big">&gt;95%</div><p>CPU, starting 8 minutes after that login, still ongoing</p></div>
+  </div>
+  <p class="lead" style="margin-top:0"><b style="color:#fff">Working theory:</b> password guessed → attacker logged in with a valid account → installed a cryptocurrency miner. <span style="color:var(--amber)">Not yet confirmed.</span></p>
+</section>
+
+<!-- 3. Timeline -->
+<section class="slide">
+  <p class="kicker">02 / timeline (UTC, 24 Nov)</p>
+  <h2>Incident timeline</h2>
+  <div class="timeline">
+    <div class="ev hot"><span class="time">01:12–01:49</span><span>Brute-force SSH attempts from <span class="mono">203.0.113.45</span></span><span class="tag t-obs">OBSERVED</span></div>
+    <div class="ev hot"><span class="time">01:50</span><span>Successful login as <span class="mono">azureuser</span> from <span class="mono">198.51.100.23</span></span><span class="tag t-obs">OBSERVED</span></div>
+    <div class="ev"><span class="time">01:52</span><span>Download and run a tool from the internet</span><span class="tag t-hyp">TO CONFIRM</span></div>
+    <div class="ev"><span class="time">01:55</span><span>Persistence: cron job / SSH key added</span><span class="tag t-hyp">TO CONFIRM</span></div>
+    <div class="ev hot"><span class="time">01:58</span><span>CPU climbs above 95% and stays there</span><span class="tag t-obs">OBSERVED</span></div>
+    <div class="ev"><span class="time">02:05</span><span>Outbound traffic to a mining pool</span><span class="tag t-hyp">TO CONFIRM</span></div>
+    <div class="ev"><span class="time">06:30</span><span>CPU alert reaches the SOC</span><span class="tag t-obs">OBSERVED</span></div>
+    <div class="ev"><span class="time">07:10</span><span>Incident declared, severity High</span><span class="tag t-obs">OBSERVED</span></div>
+  </div>
+  <p class="lead" style="margin-top:2.5vh"><b style="color:var(--red)">Detection gap: ~4.5 hours</b> between suspected break-in and alert.</p>
+</section>
+
+<!-- 4. Known / unknown -->
+<section class="slide">
+  <p class="kicker">03 / analysis</p>
+  <h2>What we know vs. what we don't</h2>
+  <div class="grid2">
+    <div class="card ok"><h3>Known</h3><ul>
+      <li>Automated password guessing hit the VM</li>
+      <li>A real admin account logged in from an unknown IP</li>
+      <li>CPU has been maxed out since right after that login</li>
+      <li>SSH is open to the internet with password login enabled</li>
+    </ul></div>
+    <div class="card warn"><h3>Not yet known</h3><ul>
+      <li>What process is using the CPU (miner? other malware?)</li>
+      <li>Whether data or stored secrets were accessed</li>
+      <li>Whether the attacker reached our wider cloud account</li>
+      <li>Whether this is a legitimate admin + heavy job (being checked with owner)</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- 5. Evidence -->
+<section class="slide">
+  <p class="kicker">04 / evidence requested</p>
+  <h2>Evidence we are collecting (most volatile first)</h2>
+  <table>
+    <tr><th>#</th><th>Evidence</th><th>Answers</th></tr>
+    <tr><td>1</td><td>Running processes, network connections, memory image</td><td>What is using the CPU, and who is connected right now</td></tr>
+    <tr><td>2</td><td>Disk snapshots + file hashes</td><td>Forensic copy before any cleanup; identify the malware</td></tr>
+    <tr><td>3</td><td>Login logs, shell history, cron &amp; SSH keys</td><td>What the attacker did and how they could get back in</td></tr>
+    <tr><td>4</td><td>Network flow &amp; DNS logs</td><td>Mining or data leaving the network</td></tr>
+    <tr><td>5</td><td>Azure Activity &amp; sign-in logs</td><td>Did they touch the cloud account beyond this VM?</td></tr>
+    <tr><td>6</td><td>Owner interview, change tickets, billing</td><td>Rules out legitimate use; measures cost impact</td></tr>
+  </table>
+</section>
+
+<!-- 6. Plan -->
+<section class="slide">
+  <p class="kicker">05 / response plan</p>
+  <h2>Containment &amp; recovery, mapped to NIST CSF 2.0</h2>
+  <div class="csf">
+    <div>GV<b>Govern</b></div><div>ID<b>Identify</b></div><div>PR<b>Protect</b></div>
+    <div class="on">DE<b>Detect</b></div><div class="on">RS<b>Respond</b></div><div class="on">RC<b>Recover</b></div>
+  </div>
+  <div class="grid3">
+    <div class="card bad"><h3>Contain · RS.MI</h3><ul>
+      <li>Preserve evidence first</li><li>Isolate VM network</li><li>Block attacker IPs</li><li>Disable account, rotate all secrets on VM</li>
+    </ul></div>
+    <div class="card warn"><h3>Eradicate · RS.MI / PR</h3><ul>
+      <li>Rebuild, don't "clean"</li><li>Turn off password login</li><li>Remove public SSH; use Bastion/JIT</li><li>Hunt same indicators elsewhere</li>
+    </ul></div>
+    <div class="card ok"><h3>Recover · RC.RP / DE.CM</h3><ul>
+      <li>New VM from hardened image</li><li>Restore data from pre-01:50 backup</li><li>New secrets only</li><li>30 days extra monitoring</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- 7. Decisions -->
+<section class="slide">
+  <p class="kicker">06 / decisions needed today</p>
+  <h2>What we need from you</h2>
+  <div class="decision"><h3>1. Approve network isolation of vm-app-prod-01</h3><p>Stops any ongoing attacker activity. <b>Impact:</b> the application on this VM is unavailable until the rebuild (estimated 4–6 hours).</p></div>
+  <div class="decision"><h3>2. Approve credential and secret rotation</h3><p>Admin account plus every password/key stored on the VM. <b>Impact:</b> connected services need the new secrets; the platform team coordinates.</p></div>
+  <div class="decision"><h3>3. Approve the hardening change</h3><p>Turn off password-based SSH and remove internet-facing admin access. Prevents a repeat.</p></div>
+</section>
+
+<!-- 8. Next steps -->
+<section class="slide">
+  <p class="kicker">07 / next steps</p>
+  <h2>Next 24 hours</h2>
+  <table>
+    <tr><th>When</th><th>Action</th><th>Owner</th></tr>
+    <tr><td class="mono">+0–1 h</td><td>Capture evidence; apply isolation once approved</td><td>SOC + Platform</td></tr>
+    <tr><td class="mono">+1–2 h</td><td>Disable account, rotate secrets, block IOCs</td><td>Platform</td></tr>
+    <tr><td class="mono">+2–6 h</td><td>Confirm root cause; hunt indicators across all subscriptions</td><td>SOC</td></tr>
+    <tr><td class="mono">+4–8 h</td><td>Rebuild VM from hardened image; restore clean data</td><td>Platform + App owner</td></tr>
+    <tr><td class="mono">+24 h</td><td>Updated report to management; status every 4 h until closed</td><td>Incident Commander</td></tr>
+  </table>
+  <p class="lead">Next update: <b style="color:#fff">4 hours</b>, or sooner if the cause is confirmed.</p>
+</section>
+
+<div class="footer">
+  <span>IR-2026-032 · scenario-based exercise · illustrative data</span>
+  <span class="nav"><span id="count">1 / 8</span><button id="prev" aria-label="Previous slide">←</button><button id="next" aria-label="Next slide">→</button></span>
+</div>
+
+<script>
+  const slides = [...document.querySelectorAll(".slide")];
+  let i = 0;
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle("active", k === i));
+    document.getElementById("count").textContent = (i + 1) + " / " + slides.length;
+    document.getElementById("bar").style.width = ((i + 1) / slides.length * 100) + "%";
+    history.replaceState(null, "", "#" + (i + 1));
+  }
+  document.getElementById("next").onclick = () => show(i + 1);
+  document.getElementById("prev").onclick = () => show(i - 1);
+  document.addEventListener("keydown", (e) => {
+    if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  });
+  show((parseInt(location.hash.slice(1)) || 1) - 1);
+</script>
+</body>
+</html>
